@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">CampusBuy</string>
+    <string name="tagline_campus_marketplace">Verified University Marketplace</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="verify_university_email">Verify University Email</string>
+    <string name="merchant_account_label">Campus Merchant Account</string>
+    <string name="student_account_label">Student Buyer Account</string>
+    <string name="out_of_stock">OUT OF STOCK</string>
+    <string name="in_stock">In Stock</string>
+    <string name="tab_browse">Browse</string>
+    <string name="tab_sell">Sell</string>
+    <string name="tab_chats">Chats</string>
+    <string name="tab_account">Account</string>
+</resources>

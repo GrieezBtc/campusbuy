@@ -1,0 +1,299 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUniversityEmail(email) {
+      return email is string &&
+             email.size() >= 6 &&
+             email.size() <= 120 &&
+             email.matches('^[^@\\s]+@[^@\\s]+\\.(edu|ac\\.[a-zA-Z]{2,}|edu\\.[a-zA-Z]{2,})$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             data.accountType in ['STUDENT', 'MERCHANT'] &&
+             data.storeName is string && data.storeName.size() <= 60 &&
+             (data.accountType != 'MERCHANT' || data.storeName.size() >= 2) &&
+             data.campusName is string && data.campusName.size() >= 2 && data.campusName.size() <= 80 &&
+             data.universityDomain is string && data.universityDomain.size() >= 3 && data.universityDomain.size() <= 60 &&
+             data.studentVerified is bool &&
+             data.bio is string && data.bio.size() <= 240 &&
+             data.pickupSpot is string && data.pickupSpot.size() <= 80 &&
+             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.googleEmail is string && data.googleEmail.size() <= 120 &&
+             data.universityEmail is string &&
+             (data.universityEmail == '' || isValidUniversityEmail(data.universityEmail)) &&
+             (!('verifiedAt' in data) || (data.verifiedAt is timestamp && data.verifiedAt <= request.time)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             data.sellerStoreName is string && data.sellerStoreName.size() <= 60 &&
+             data.sellerVerified is bool &&
+             data.campusName is string && data.campusName.size() >= 2 && data.campusName.size() <= 80 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 100000000 &&
+             data.category in ['TEXTBOOKS', 'ELECTRONICS', 'DORM', 'APPAREL', 'GEAR', 'SERVICES', 'OTHER'] &&
+             data.condition in ['NEW', 'LIKE_NEW', 'GOOD', 'FAIR'] &&
+             data.stockCount is int && data.stockCount >= 0 && data.stockCount <= 10000 &&
+             data.outOfStock is bool &&
+             data.listed is bool &&
+             data.pickupLocation is string && data.pickupLocation.size() >= 2 && data.pickupLocation.size() <= 100 &&
+             data.imageUrls is list && data.imageUrls.size() <= 5 &&
+             (data.imageUrls.size() == 0 || (data.imageUrls[0] is string && data.imageUrls[0].size() <= 800)) &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 800)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.productId is string && isValidId(data.productId) &&
+             data.productTitle is string && data.productTitle.size() >= 2 && data.productTitle.size() <= 100 &&
+             (!('productImageUrl' in data) || (data.productImageUrl is string && data.productImageUrl.size() <= 800)) &&
+             data.buyerId is string && isValidId(data.buyerId) &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             data.sellerId is string && isValidId(data.sellerId) &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             data.quantity is int && data.quantity == 1 &&
+             data.totalCents is int && data.totalCents >= 0 && data.totalCents <= 100000000 &&
+             data.pickupLocation is string && data.pickupLocation.size() >= 2 && data.pickupLocation.size() <= 100 &&
+             data.status in ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'] &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             data.buyerId in data.participantIds && data.sellerId in data.participantIds &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChat(data) {
+      return data.participantIds is list && data.participantIds.size() == 2 &&
+             data.buyerId is string && isValidId(data.buyerId) &&
+             data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 60 &&
+             data.sellerId is string && isValidId(data.sellerId) &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 60 &&
+             data.buyerId in data.participantIds && data.sellerId in data.participantIds &&
+             data.productId is string && isValidId(data.productId) &&
+             data.productTitle is string && data.productTitle.size() >= 2 && data.productTitle.size() <= 100 &&
+             (!('productImageUrl' in data) || (data.productImageUrl is string && data.productImageUrl.size() <= 800)) &&
+             data.productPriceCents is int && data.productPriceCents >= 0 && data.productPriceCents <= 100000000 &&
+             data.lastMessage is string && data.lastMessage.size() <= 500 &&
+             data.lastSenderId is string && data.lastSenderId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data) {
+      return data.chatId is string && isValidId(data.chatId) &&
+             data.senderId is string && isValidId(data.senderId) &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+             data.participantIds is list && data.participantIds.size() == 2 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() &&
+                     (resource.data.userId == request.auth.uid || resource.data.accountType == 'MERCHANT');
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'accountType', 'storeName', 'campusName', 'universityDomain', 'studentVerified', 'bio', 'pickupSpot', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'accountType', 'storeName', 'campusName', 'universityDomain', 'studentVerified', 'bio', 'pickupSpot', 'avatarUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       (
+                         incoming().studentVerified == false ||
+                         (
+                           existsAfter(/databases/$(database)/documents/users/$(userId)/private/info) &&
+                           isValidUniversityEmail(getAfter(/databases/$(database)/documents/users/$(userId)/private/info).data.universityEmail)
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'accountType', 'storeName', 'campusName', 'universityDomain', 'studentVerified', 'bio', 'pickupSpot', 'avatarUrl', 'updatedAt']) &&
+                       (
+                         incoming().studentVerified == false ||
+                         (
+                           existsAfter(/databases/$(database)/documents/users/$(userId)/private/info) &&
+                           isValidUniversityEmail(getAfter(/databases/$(database)/documents/users/$(userId)/private/info).data.universityEmail)
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         docId == 'info' &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'googleEmail', 'universityEmail', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'googleEmail', 'universityEmail', 'verifiedAt', 'updatedAt']) &&
+                         isValidUserPrivateInfo(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         docId == 'info' &&
+                         incoming().userId == existing().userId &&
+                         isValidUserPrivateInfo(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['googleEmail', 'universityEmail', 'verifiedAt', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn() &&
+                     (resource.data.listed == true || resource.data.sellerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(productId) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().keys().hasAll(['sellerId', 'sellerName', 'sellerStoreName', 'sellerVerified', 'campusName', 'title', 'description', 'priceCents', 'category', 'condition', 'stockCount', 'outOfStock', 'listed', 'pickupLocation', 'imageUrls', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sellerId', 'sellerName', 'sellerStoreName', 'sellerVerified', 'campusName', 'title', 'description', 'priceCents', 'category', 'condition', 'stockCount', 'outOfStock', 'listed', 'pickupLocation', 'imageUrls', 'videoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidProduct(incoming()) &&
+                       exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isSignedIn() &&
+                       isValidId(productId) &&
+                       isValidProduct(incoming()) &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().sellerId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'priceCents', 'category', 'condition', 'stockCount', 'outOfStock', 'listed', 'pickupLocation', 'imageUrls', 'videoUrl', 'sellerName', 'sellerStoreName', 'sellerVerified', 'campusName', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().sellerId != request.auth.uid &&
+                           existing().listed == true &&
+                           existing().outOfStock == false &&
+                           existing().stockCount >= 1 &&
+                           incoming().stockCount == existing().stockCount - 1 &&
+                           incoming().outOfStock == (incoming().stockCount == 0) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['stockCount', 'outOfStock', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(productId) && existing().sellerId == request.auth.uid;
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && request.auth.uid in existing().participantIds;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().buyerId == request.auth.uid &&
+                       incoming().sellerId != request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['productId', 'productTitle', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'quantity', 'totalCents', 'pickupLocation', 'status', 'participantIds', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['productId', 'productTitle', 'productImageUrl', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'quantity', 'totalCents', 'pickupLocation', 'status', 'participantIds', 'createdAt', 'updatedAt']) &&
+                       isValidOrder(incoming()) &&
+                       exists(/databases/$(database)/documents/products/$(incoming().productId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       request.auth.uid in existing().participantIds &&
+                       existing().status in ['PENDING', 'CONFIRMED'] &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().productId == existing().productId &&
+                       incoming().participantIds == existing().participantIds &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (request.auth.uid == existing().sellerId && incoming().status in ['CONFIRMED', 'COMPLETED', 'CANCELLED']) ||
+                         (request.auth.uid == existing().buyerId && incoming().status == 'CANCELLED')
+                       ) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && request.auth.uid in existing().participantIds;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in incoming().participantIds &&
+                       incoming().buyerId != incoming().sellerId &&
+                       incoming().keys().hasAll(['participantIds', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'productId', 'productTitle', 'productPriceCents', 'lastMessage', 'lastSenderId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['participantIds', 'buyerId', 'buyerName', 'sellerId', 'sellerName', 'productId', 'productTitle', 'productImageUrl', 'productPriceCents', 'lastMessage', 'lastSenderId', 'createdAt', 'updatedAt']) &&
+                       isValidChat(incoming()) &&
+                       exists(/databases/$(database)/documents/products/$(incoming().productId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in existing().participantIds &&
+                       isValidChat(incoming()) &&
+                       incoming().participantIds == existing().participantIds &&
+                       incoming().buyerId == existing().buyerId &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().productId == existing().productId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().lastSenderId == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastSenderId', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && request.auth.uid in existing().participantIds;
+        allow list: if isSignedIn() && isValidId(chatId) && request.auth.uid in resource.data.participantIds;
+
+        allow create: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         incoming().chatId == chatId &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().participantIds &&
+                         incoming().keys().hasAll(['chatId', 'senderId', 'senderName', 'participantIds', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['chatId', 'senderId', 'senderName', 'participantIds', 'text', 'createdAt']) &&
+                         isValidMessage(incoming()) &&
+                         request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds &&
+                         incoming().participantIds == get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

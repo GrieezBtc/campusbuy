@@ -1,0 +1,6 @@
+{
+  "name": "CampusBuy",
+  "description": "University community marketplace where verified students and merchants buy and sell goods with real-time chat and media listings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

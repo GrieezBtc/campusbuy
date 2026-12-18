@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public CampusBuy profile for a student buyer or campus merchant storefront (no PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "accountType": { "type": "string", "enum": ["STUDENT", "MERCHANT"] },
+        "storeName": { "type": "string" },
+        "campusName": { "type": "string" },
+        "universityDomain": { "type": "string" },
+        "studentVerified": { "type": "boolean" },
+        "bio": { "type": "string" },
+        "pickupSpot": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "accountType", "storeName", "campusName", "universityDomain", "studentVerified", "bio", "pickupSpot", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-only PII storing Google and verified university email addresses.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "googleEmail": { "type": "string" },
+        "universityEmail": { "type": "string" },
+        "verifiedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "googleEmail", "universityEmail", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Marketplace product listing with stock status, images, and optional video.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "sellerStoreName": { "type": "string" },
+        "sellerVerified": { "type": "boolean" },
+        "campusName": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priceCents": { "type": "integer" },
+        "category": { "type": "string", "enum": ["TEXTBOOKS", "ELECTRONICS", "DORM", "APPAREL", "GEAR", "SERVICES", "OTHER"] },
+        "condition": { "type": "string", "enum": ["NEW", "LIKE_NEW", "GOOD", "FAIR"] },
+        "stockCount": { "type": "integer" },
+        "outOfStock": { "type": "boolean" },
+        "listed": { "type": "boolean" },
+        "pickupLocation": { "type": "string" },
+        "imageUrls": { "type": "array" },
+        "videoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["sellerId", "sellerName", "sellerStoreName", "sellerVerified", "campusName", "title", "description", "priceCents", "category", "condition", "stockCount", "outOfStock", "listed", "pickupLocation", "imageUrls", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Campus meetup purchase or reservation order between a buyer and seller.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "productTitle": { "type": "string" },
+        "productImageUrl": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "totalCents": { "type": "integer" },
+        "pickupLocation": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"] },
+        "participantIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["productId", "productTitle", "buyerId", "buyerName", "sellerId", "sellerName", "quantity", "totalCents", "pickupLocation", "status", "participantIds", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Real-time buyer and seller conversation thread anchored to a product listing.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "productId": { "type": "string" },
+        "productTitle": { "type": "string" },
+        "productImageUrl": { "type": "string" },
+        "productPriceCents": { "type": "integer" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["participantIds", "buyerId", "buyerName", "sellerId", "sellerName", "productId", "productTitle", "productPriceCents", "lastMessage", "lastSenderId", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual real-time message in a buyer-seller chat thread with denormalized participantIds.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["chatId", "senderId", "senderName", "participantIds", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public campus buyer/merchant profiles"
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner-only private info containing university email verification"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "CampusBuy marketplace product listings"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Campus meetup orders and reservations"
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Buyer-seller chat threads"
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time chat messages"
+    }
+  }
+}
